@@ -1,5 +1,6 @@
 const grid = document.getElementById("number-grid");
 const countLabel = document.getElementById("count");
+const progressBar = document.getElementById("selection-progress");
 const randomButton = document.getElementById("random-button");
 const clearButton = document.getElementById("clear-button");
 const drawButton = document.getElementById("draw-button");
@@ -8,9 +9,13 @@ const result = document.getElementById("result");
 const drawnNumbersContainer = document.getElementById("drawn-numbers");
 const resultCount = document.getElementById("result-count");
 const matchMessage = document.getElementById("match-message");
+const drawStatus = document.getElementById("draw-status");
+const drawMachine = document.getElementById("draw-machine");
+const machineBall = document.getElementById("machine-ball");
 
 let selected = new Set();
 let soundEnabled = true;
+let isDrawing = false;
 let audioContext;
 
 function playTone(frequency, startTime = 0, duration = 0.12, type = "sine", volume = 0.07) {
@@ -39,37 +44,122 @@ function playTone(frequency, startTime = 0, duration = 0.12, type = "sine", volu
   }
 }
 
+function wait(milliseconds) {
+  return new Promise((resolve) => window.setTimeout(resolve, milliseconds));
+}
+
 function playSelectionSound(isSelected) {
   playTone(isSelected ? 620 : 380, 0, 0.08, "triangle", 0.045);
 }
 
-function playRandomSound() {
-  [440, 554, 659].forEach((frequency, index) => {
-    playTone(frequency, index * 0.07, 0.12, "sine", 0.04);
+function playDrawSound(index) {
+  const notes = [392, 440, 523, 587, 659, 784];
+  playTone(notes[index], 0, 0.16, "sine", 0.045);
+}
+
+function updateSelection() {
+  countLabel.innerHTML = `${selected.size} <span>/ 6</span>`;
+  progressBar.style.width = `${(selected.size / 6) * 100}%`;
+  drawButton.disabled = selected.size !== 6 || isDrawing;
+  randomButton.disabled = isDrawing;
+  clearButton.disabled = isDrawing;
+  grid.querySelectorAll(".number-button").forEach((button) => {
+    const number = Number(button.dataset.number);
+    const isSelected = selected.has(number);
+    button.classList.toggle("selected", isSelected);
+    button.setAttribute("aria-pressed", String(isSelected));
+    button.disabled = isDrawing;
   });
 }
 
-function playDrawSound(matchCount) {
-  [392, 440, 523, 587, 659, 784].forEach((frequency, index) => {
-    playTone(frequency, index * 0.11, 0.16, "sine", 0.045);
-  });
-
-  if (matchCount > 0) {
-    [659, 784, 988].forEach((frequency, index) => {
-      playTone(frequency, 0.78 + index * 0.12, 0.24, "triangle", 0.055);
-    });
-  } else {
-    playTone(220, 0.82, 0.3, "sine", 0.04);
+function toggleNumber(number) {
+  if (isDrawing) return;
+  if (selected.has(number)) {
+    selected.delete(number);
+    playSelectionSound(false);
+  } else if (selected.size < 6) {
+    selected.add(number);
+    playSelectionSound(true);
   }
+  result.hidden = true;
+  updateSelection();
 }
 
-soundToggle.addEventListener("click", () => {
-  soundEnabled = !soundEnabled;
-  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
-  soundToggle.setAttribute("aria-label", soundEnabled ? "Ton ausschalten" : "Ton einschalten");
-  soundToggle.textContent = soundEnabled ? "🔊 Ton an" : "🔇 Ton aus";
-  if (soundEnabled) playTone(660, 0, 0.1, "sine", 0.04);
-});
+function drawNumbers() {
+  const pool = Array.from({ length: 49 }, (_, index) => index + 1);
+  const drawn = [];
+  while (drawn.length < 6) {
+    const index = Math.floor(Math.random() * pool.length);
+    drawn.push(pool.splice(index, 1)[0]);
+  }
+  return drawn.sort((a, b) => a - b);
+}
+
+function createDrawnBall(number, isMatch, index) {
+  const ball = document.createElement("div");
+  ball.className = `drawn-ball${isMatch ? " match" : ""}`;
+  ball.textContent = number;
+  ball.setAttribute("aria-label", `${number}${isMatch ? ", Treffer" : ""}`);
+  ball.style.setProperty("--ball-index", index);
+  return ball;
+}
+
+function updateOverview(matchCount) {
+  document.querySelectorAll("[data-hits]").forEach((row) => {
+    const rowHits = Number(row.dataset.hits);
+    const isCurrent = rowHits === matchCount || (rowHits === 0 && matchCount < 3);
+    row.classList.toggle("current-result", isCurrent);
+    row.querySelector(".row-status").textContent = isCurrent ? "Dein Ergebnis" : "—";
+  });
+}
+
+async function runDraw() {
+  if (selected.size !== 6 || isDrawing) return;
+
+  isDrawing = true;
+  updateSelection();
+  const drawn = drawNumbers();
+  const matches = drawn.filter((number) => selected.has(number));
+  drawnNumbersContainer.replaceChildren();
+  result.hidden = false;
+  resultCount.textContent = "Ziehung läuft …";
+  matchMessage.textContent = "Die Kugeln werden gemischt. Viel Glück!";
+  updateOverview(-1);
+  drawStatus.textContent = "Die Kugeln werden gemischt …";
+  drawMachine.classList.add("is-drawing");
+  machineBall.hidden = true;
+  result.scrollIntoView({ behavior: "smooth", block: "nearest" });
+
+  await wait(800);
+  drawStatus.textContent = "Die Zahlen werden gezogen …";
+
+  for (let index = 0; index < drawn.length; index += 1) {
+    const number = drawn[index];
+    machineBall.hidden = false;
+    machineBall.textContent = number;
+    machineBall.classList.remove("ball-pop");
+    void machineBall.offsetWidth;
+    machineBall.classList.add("ball-pop");
+    drawnNumbersContainer.appendChild(createDrawnBall(number, matches.includes(number), index));
+    playDrawSound(index);
+    drawStatus.textContent = `Gezogene Kugel ${index + 1} von 6`;
+    await wait(460);
+  }
+
+  drawMachine.classList.remove("is-drawing");
+  machineBall.hidden = true;
+  resultCount.textContent = `${matches.length} ${matches.length === 1 ? "Treffer" : "Treffer"}`;
+  updateOverview(matches.length);
+  if (matches.length === 0) {
+    matchMessage.textContent = "Diesmal kein Treffer. Lust auf eine neue Runde?";
+  } else {
+    const correctNumbers = matches.sort((a, b) => a - b).join(", ");
+    matchMessage.innerHTML = `<strong>${matches.length} richtige ${matches.length === 1 ? "Zahl" : "Zahlen"}</strong>: ${correctNumbers}`;
+  }
+  drawStatus.textContent = "Ziehung abgeschlossen";
+  isDrawing = false;
+  updateSelection();
+}
 
 for (let number = 1; number <= 49; number += 1) {
   const button = document.createElement("button");
@@ -78,93 +168,35 @@ for (let number = 1; number <= 49; number += 1) {
   button.textContent = number;
   button.dataset.number = number;
   button.setAttribute("aria-pressed", "false");
+  button.setAttribute("aria-label", `Zahl ${number}`);
   button.addEventListener("click", () => toggleNumber(number));
   grid.appendChild(button);
 }
 
-function toggleNumber(number) {
-  let changed = false;
-  if (selected.has(number)) {
-    selected.delete(number);
-    changed = true;
-  } else if (selected.size < 6) {
-    selected.add(number);
-    changed = true;
-  }
-
-  if (changed) playSelectionSound(selected.has(number));
-  result.hidden = true;
-  updateSelection();
-}
-
-function updateSelection() {
-  countLabel.textContent = `${selected.size} / 6`;
-  drawButton.disabled = selected.size !== 6;
-
-  grid.querySelectorAll(".number-button").forEach((button) => {
-    const number = Number(button.dataset.number);
-    const isSelected = selected.has(number);
-    button.classList.toggle("selected", isSelected);
-    button.classList.remove("matched");
-    button.setAttribute("aria-pressed", String(isSelected));
-  });
-}
-
-function drawNumbers() {
-  const pool = Array.from({ length: 49 }, (_, index) => index + 1);
-  const drawn = [];
-
-  while (drawn.length < 6) {
-    const index = Math.floor(Math.random() * pool.length);
-    drawn.push(pool.splice(index, 1)[0]);
-  }
-
-  return drawn.sort((a, b) => a - b);
-}
+soundToggle.addEventListener("click", () => {
+  soundEnabled = !soundEnabled;
+  soundToggle.setAttribute("aria-pressed", String(soundEnabled));
+  soundToggle.setAttribute("aria-label", soundEnabled ? "Ton ausschalten" : "Ton einschalten");
+  soundToggle.innerHTML = soundEnabled ? "🔊 <span>Ton an</span>" : "🔇 <span>Ton aus</span>";
+  if (soundEnabled) playTone(660, 0, 0.1, "sine", 0.04);
+});
 
 randomButton.addEventListener("click", () => {
-  const numbers = drawNumbers();
-  selected = new Set(numbers);
+  if (isDrawing) return;
+  selected = new Set(drawNumbers());
   result.hidden = true;
   updateSelection();
-  playRandomSound();
+  [440, 554, 659].forEach((frequency, index) => {
+    playTone(frequency, index * 0.07, 0.12, "sine", 0.04);
+  });
 });
 
 clearButton.addEventListener("click", () => {
+  if (isDrawing) return;
   selected.clear();
   result.hidden = true;
   updateSelection();
 });
 
-drawButton.addEventListener("click", () => {
-  if (selected.size !== 6) return;
-
-  const drawn = drawNumbers();
-  const matches = drawn.filter((number) => selected.has(number));
-
-  drawnNumbersContainer.replaceChildren();
-  drawn.forEach((number) => {
-    const ball = document.createElement("div");
-    ball.className = "drawn-ball";
-    if (matches.includes(number)) ball.classList.add("match");
-    ball.textContent = number;
-    drawnNumbersContainer.appendChild(ball);
-  });
-
-  resultCount.textContent = `${matches.length} Treffer`;
-
-  if (matches.length === 0) {
-    matchMessage.textContent = "Diesmal kein Treffer. Neue Runde?";
-  } else {
-    matchMessage.innerHTML = `<strong>${matches.length} richtige Zahl${matches.length === 1 ? "" : "en"}</strong>: ${matches.join(", ")}`;
-  }
-
-  grid.querySelectorAll(".number-button").forEach((button) => {
-    const number = Number(button.dataset.number);
-    button.classList.toggle("matched", matches.includes(number));
-  });
-
-  result.hidden = false;
-  playDrawSound(matches.length);
-  result.scrollIntoView({ behavior: "smooth", block: "nearest" });
-});
+drawButton.addEventListener("click", runDraw);
+updateSelection();

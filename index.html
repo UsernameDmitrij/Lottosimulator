@@ -3,40 +3,100 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#07111d">
   <title>6 aus 49 – Lottosimulator</title>
   <link rel="stylesheet" href="styles.css">
 </head>
 <body>
   <main class="app">
-    <header>
-      <p class="eyebrow">LOTTO-SIMULATION</p>
-      <h1>6 aus 49</h1>
-      <p class="subtitle">Wähle sechs Zahlen und teste dein Glück.</p>
+    <header class="page-header">
+      <p class="eyebrow"><span class="eyebrow-dot" aria-hidden="true"></span> LOTTO-SIMULATION</p>
+      <h1>6 aus <span>49</span></h1>
+      <p class="subtitle">Dein Tipp. Der große Moment. Viel Glück!</p>
     </header>
 
-    <section class="card" aria-labelledby="selection-title">
-      <div class="section-heading">
-        <h2 id="selection-title">Deine Zahlen</h2>
-        <span id="count" class="count">0 / 6</span>
-      </div>
-      <div id="number-grid" class="number-grid" aria-label="Zahlen von 1 bis 49"></div>
-      <div class="actions">
-        <button id="random-button" class="secondary" type="button">Zufall auswählen</button>
-        <button id="clear-button" class="ghost" type="button">Zurücksetzen</button>
-        <button id="sound-toggle" class="ghost sound-toggle" type="button" aria-pressed="true" aria-label="Ton ausschalten">🔊 Ton an</button>
-      </div>
-    </section>
+    <div class="game-layout">
+      <section class="card selection-card" aria-labelledby="selection-title">
+        <div class="section-heading">
+          <div>
+            <p class="section-kicker">DEIN SPIELSCHEIN</p>
+            <h2 id="selection-title">Wähle deine Zahlen</h2>
+          </div>
+          <span id="count" class="count" aria-live="polite">0 <span>/ 6</span></span>
+        </div>
+        <div class="selection-progress" aria-hidden="true"><span id="selection-progress"></span></div>
+        <div id="number-grid" class="number-grid" role="group" aria-label="Zahlen von 1 bis 49"></div>
+        <div class="actions">
+          <button id="random-button" class="secondary" type="button">✦ Zufallstipp</button>
+          <button id="clear-button" class="ghost" type="button">Leeren</button>
+          <button id="sound-toggle" class="ghost sound-toggle" type="button" aria-pressed="true" aria-label="Ton ausschalten">🔊 <span>Ton an</span></button>
+        </div>
+      </section>
 
-    <button id="draw-button" class="primary" type="button" disabled>Ziehung starten</button>
+      <section class="card machine-card" aria-labelledby="machine-title">
+        <div class="section-heading machine-heading">
+          <div>
+            <p class="section-kicker">DIE ZIEHUNG</p>
+            <h2 id="machine-title">Lotto-Maschine</h2>
+          </div>
+          <span class="live-badge"><span aria-hidden="true"></span> LIVE</span>
+        </div>
+        <div id="draw-machine" class="machine-stage" aria-hidden="true">
+          <div class="machine-glow"></div>
+          <div class="machine-drum">
+            <span class="drum-ball drum-ball-one">7</span>
+            <span class="drum-ball drum-ball-two">18</span>
+            <span class="drum-ball drum-ball-three">32</span>
+            <span class="drum-ball drum-ball-four">41</span>
+            <span class="drum-ball drum-ball-five">4</span>
+            <span class="drum-ball drum-ball-six">26</span>
+          </div>
+          <div class="machine-neck"></div>
+          <div class="machine-base"></div>
+          <div id="machine-ball" class="machine-ball" hidden></div>
+        </div>
+        <p id="draw-status" class="draw-status" role="status" aria-live="polite">Bereit für deine Ziehung</p>
+        <button id="draw-button" class="primary" type="button" disabled><span aria-hidden="true">▶</span> Ziehung starten</button>
+        <p class="machine-hint">Wähle zuerst genau sechs Zahlen</p>
+      </section>
+    </div>
 
-    <section id="result" class="card result" aria-live="polite" hidden>
-      <div class="section-heading">
-        <h2>Ziehung</h2>
-        <span id="result-count" class="count"></span>
+    <section id="result" class="card result" aria-labelledby="result-title" aria-live="polite" hidden>
+      <div class="section-heading result-heading">
+        <div>
+          <p class="section-kicker">DAS ERGEBNIS</p>
+          <h2 id="result-title">Deine Ziehung</h2>
+        </div>
+        <span id="result-count" class="result-count">0 Treffer</span>
       </div>
-      <div id="drawn-numbers" class="drawn-numbers"></div>
+      <div id="drawn-numbers" class="drawn-numbers" aria-label="Gezogene Zahlen"></div>
       <p id="match-message" class="match-message"></p>
+
+      <div class="prize-overview">
+        <div class="overview-heading">
+          <div>
+            <p class="section-kicker">AUF EINEN BLICK</p>
+            <h3>Trefferübersicht</h3>
+          </div>
+          <span class="overview-icon" aria-hidden="true">✦</span>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <caption>Treffer nach Anzahl richtiger Zahlen</caption>
+            <thead><tr><th scope="col">Richtige</th><th scope="col">Einordnung</th><th scope="col">Dein Ergebnis</th></tr></thead>
+            <tbody>
+              <tr data-hits="0"><th scope="row">0–2</th><td>Kein Treffer in dieser Simulation</td><td class="row-status">—</td></tr>
+              <tr data-hits="3"><th scope="row">3</th><td>3 Richtige</td><td class="row-status">—</td></tr>
+              <tr data-hits="4"><th scope="row">4</th><td>4 Richtige</td><td class="row-status">—</td></tr>
+              <tr data-hits="5"><th scope="row">5</th><td>5 Richtige</td><td class="row-status">—</td></tr>
+              <tr data-hits="6"><th scope="row">6</th><td>6 Richtige</td><td class="row-status">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="prize-note">Diese Simulation vergleicht nur die sechs Zahlen. Superzahl und tatsächliche Gewinnbeträge werden nicht berücksichtigt.</p>
+      </div>
     </section>
+    <footer class="page-footer">Nur zum Spaß – kein echtes Glücksspiel.</footer>
   </main>
   <script src="script.js"></script>
 </body>
