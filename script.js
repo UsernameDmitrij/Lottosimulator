@@ -39,7 +39,7 @@ function playTone(frequency, startTime = 0, duration = 0.12, type = "sine", volu
     gain.connect(audioContext.destination);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.02);
-  } catch (error) {
+  } catch (_error) {
     // Sound is optional; the game remains usable if Web Audio is unavailable.
   }
 }
@@ -58,7 +58,7 @@ function playDrawSound(index) {
 }
 
 function updateSelection() {
-  countLabel.innerHTML = `${selected.size} <span>/ 6</span>`;
+  countLabel.textContent = `${selected.size} / 6`;
   progressBar.style.width = `${(selected.size / 6) * 100}%`;
   drawButton.disabled = selected.size !== 6 || isDrawing;
   randomButton.disabled = isDrawing;
@@ -98,9 +98,9 @@ function drawNumbers() {
 function createDrawnBall(number, isMatch, index) {
   const ball = document.createElement("div");
   ball.className = `drawn-ball${isMatch ? " match" : ""}`;
-  ball.textContent = number;
+  ball.textContent = String(number);
   ball.setAttribute("aria-label", `${number}${isMatch ? ", Treffer" : ""}`);
-  ball.style.setProperty("--ball-index", index);
+  ball.style.setProperty("--ball-index", String(index));
   return ball;
 }
 
@@ -136,7 +136,7 @@ async function runDraw() {
   for (let index = 0; index < drawn.length; index += 1) {
     const number = drawn[index];
     machineBall.hidden = false;
-    machineBall.textContent = number;
+    machineBall.textContent = String(number);
     machineBall.classList.remove("ball-pop");
     void machineBall.offsetWidth;
     machineBall.classList.add("ball-pop");
@@ -148,12 +148,12 @@ async function runDraw() {
 
   drawMachine.classList.remove("is-drawing");
   machineBall.hidden = true;
-  resultCount.textContent = `${matches.length} ${matches.length === 1 ? "Treffer" : "Treffer"}`;
+  resultCount.textContent = `${matches.length} Treffer`;
   updateOverview(matches.length);
   if (matches.length === 0) {
     matchMessage.textContent = "Diesmal kein Treffer. Lust auf eine neue Runde?";
   } else {
-    const correctNumbers = matches.sort((a, b) => a - b).join(", ");
+    const correctNumbers = [...matches].sort((a, b) => a - b).join(", ");
     matchMessage.innerHTML = `<strong>${matches.length} richtige ${matches.length === 1 ? "Zahl" : "Zahlen"}</strong>: ${correctNumbers}`;
   }
   drawStatus.textContent = "Ziehung abgeschlossen";
@@ -165,8 +165,8 @@ for (let number = 1; number <= 49; number += 1) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "number-button";
-  button.textContent = number;
-  button.dataset.number = number;
+  button.textContent = String(number);
+  button.dataset.number = String(number);
   button.setAttribute("aria-pressed", "false");
   button.setAttribute("aria-label", `Zahl ${number}`);
   button.addEventListener("click", () => toggleNumber(number));
