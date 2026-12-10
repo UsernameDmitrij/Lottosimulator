@@ -39,7 +39,7 @@ function playTone(frequency, startTime = 0, duration = 0.12, type = "sine", volu
     gain.connect(audioContext.destination);
     oscillator.start(start);
     oscillator.stop(start + duration + 0.02);
-  } catch (error) {
+  } catch (_error) {
     // Sound is optional; the game remains usable if Web Audio is unavailable.
   }
 }
@@ -57,8 +57,33 @@ function playDrawSound(index) {
   playTone(notes[index], 0, 0.16, "sine", 0.045);
 }
 
+function secureRandomIndex(maximum) {
+  if (!Number.isInteger(maximum) || maximum < 1) {
+    throw new RangeError("maximum must be a positive integer");
+  }
+
+  if (window.crypto?.getRandomValues) {
+    const range = 0x100000000;
+    const limit = Math.floor(range / maximum) * maximum;
+    const value = new Uint32Array(1);
+
+    do {
+      window.crypto.getRandomValues(value);
+    } while (value[0] >= limit);
+
+    return value[0] % maximum;
+  }
+
+  return Math.floor(Math.random() * maximum);
+}
+
 function updateSelection() {
-  countLabel.innerHTML = `${selected.size} <span>/ 6</span>`;
+  const selectedCount = document.createElement("span");
+  selectedCount.textContent = `${selected.size} `;
+  const total = document.createElement("span");
+  total.textContent = "/ 6";
+  countLabel.replaceChildren(selectedCount, total);
+
   progressBar.style.width = `${(selected.size / 6) * 100}%`;
   drawButton.disabled = selected.size !== 6 || isDrawing;
   randomButton.disabled = isDrawing;
@@ -73,7 +98,7 @@ function updateSelection() {
 }
 
 function toggleNumber(number) {
-  if (isDrawing) return;
+  if (isDrawing || !Number.isInteger(number) || number < 1 || number > 49) return;
   if (selected.has(number)) {
     selected.delete(number);
     playSelectionSound(false);
@@ -89,7 +114,7 @@ function drawNumbers() {
   const pool = Array.from({ length: 49 }, (_, index) => index + 1);
   const drawn = [];
   while (drawn.length < 6) {
-    const index = Math.floor(Math.random() * pool.length);
+    const index = secureRandomIndex(pool.length);
     drawn.push(pool.splice(index, 1)[0]);
   }
   return drawn.sort((a, b) => a - b);
@@ -98,9 +123,9 @@ function drawNumbers() {
 function createDrawnBall(number, isMatch, index) {
   const ball = document.createElement("div");
   ball.className = `drawn-ball${isMatch ? " match" : ""}`;
-  ball.textContent = number;
+  ball.textContent = String(number);
   ball.setAttribute("aria-label", `${number}${isMatch ? ", Treffer" : ""}`);
-  ball.style.setProperty("--ball-index", index);
+  ball.style.setProperty("--ball-index", String(index));
   return ball;
 }
 
@@ -136,7 +161,7 @@ async function runDraw() {
   for (let index = 0; index < drawn.length; index += 1) {
     const number = drawn[index];
     machineBall.hidden = false;
-    machineBall.textContent = number;
+    machineBall.textContent = String(number);
     machineBall.classList.remove("ball-pop");
     void machineBall.offsetWidth;
     machineBall.classList.add("ball-pop");
@@ -153,8 +178,10 @@ async function runDraw() {
   if (matches.length === 0) {
     matchMessage.textContent = "Diesmal kein Treffer. Lust auf eine neue Runde?";
   } else {
-    const correctNumbers = matches.sort((a, b) => a - b).join(", ");
-    matchMessage.innerHTML = `<strong>${matches.length} richtige ${matches.length === 1 ? "Zahl" : "Zahlen"}</strong>: ${correctNumbers}`;
+    const correctNumbers = [...matches].sort((a, b) => a - b);
+    const strong = document.createElement("strong");
+    strong.textContent = `${matches.length} richtige ${matches.length === 1 ? "Zahl" : "Zahlen"}`;
+    matchMessage.replaceChildren(strong, document.createTextNode(`: ${correctNumbers.join(", ")}`));
   }
   drawStatus.textContent = "Ziehung abgeschlossen";
   isDrawing = false;
@@ -165,8 +192,8 @@ for (let number = 1; number <= 49; number += 1) {
   const button = document.createElement("button");
   button.type = "button";
   button.className = "number-button";
-  button.textContent = number;
-  button.dataset.number = number;
+  button.textContent = String(number);
+  button.dataset.number = String(number);
   button.setAttribute("aria-pressed", "false");
   button.setAttribute("aria-label", `Zahl ${number}`);
   button.addEventListener("click", () => toggleNumber(number));
@@ -177,7 +204,7 @@ soundToggle.addEventListener("click", () => {
   soundEnabled = !soundEnabled;
   soundToggle.setAttribute("aria-pressed", String(soundEnabled));
   soundToggle.setAttribute("aria-label", soundEnabled ? "Ton ausschalten" : "Ton einschalten");
-  soundToggle.innerHTML = soundEnabled ? "🔊 <span>Ton an</span>" : "🔇 <span>Ton aus</span>";
+  soundToggle.replaceChildren(document.createTextNode(soundEnabled ? "🔊 Ton an" : "🔇 Ton aus"));
   if (soundEnabled) playTone(660, 0, 0.1, "sine", 0.04);
 });
 
