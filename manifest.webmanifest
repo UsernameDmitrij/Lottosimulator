@@ -9,6 +9,7 @@
   "orientation": "any",
   "background_color": "#09061a",
   "theme_color": "#09061a",
+  "lang": "de",
   "categories": ["entertainment", "games"],
   "icons": [
     {

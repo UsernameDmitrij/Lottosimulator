@@ -29,10 +29,18 @@ jobs:
         with:
           enablement: true
 
+      - name: Validate production files
+        run: node scripts/validate-production.js
+
+      - name: Prepare Pages artifact
+        run: |
+          mkdir dist
+          cp index.html styles.css script.js manifest.webmanifest icon.svg sw.js dist/
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:
-          path: "."
+          path: "dist"
 
       - name: Deploy to GitHub Pages
         id: deployment

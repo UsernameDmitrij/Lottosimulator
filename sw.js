@@ -1,4 +1,4 @@
-const CACHE_NAME = "lottosimulator-v1";
+const CACHE_NAME = "lottosimulator-v2";
 const APP_FILES = [
   "./",
   "./index.html",
