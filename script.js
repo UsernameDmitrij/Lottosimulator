@@ -83,7 +83,6 @@ function updateSelection() {
   const total = document.createElement("span");
   total.textContent = "/ 6";
   countLabel.replaceChildren(selectedCount, total);
-
   progressBar.style.width = `${(selected.size / 6) * 100}%`;
   drawButton.disabled = selected.size !== 6 || isDrawing;
   randomButton.disabled = isDrawing;
@@ -173,7 +172,7 @@ async function runDraw() {
 
   drawMachine.classList.remove("is-drawing");
   machineBall.hidden = true;
-  resultCount.textContent = `${matches.length} ${matches.length === 1 ? "Treffer" : "Treffer"}`;
+  resultCount.textContent = `${matches.length} Treffer`;
   updateOverview(matches.length);
   if (matches.length === 0) {
     matchMessage.textContent = "Diesmal kein Treffer. Lust auf eine neue Runde?";
